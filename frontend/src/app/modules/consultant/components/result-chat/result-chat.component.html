@@ -1,0 +1,33 @@
+<div class="chat-window">
+  <div
+    *ngFor="let msg of messages"
+    class="chat-message"
+    [ngClass]="msg.role"
+  >
+    <div class="bubble">
+      <div class="meta">{{ msg.role === 'user' ? 'You' : 'Consultant' }}</div>
+      <p class="text">{{ msg.content }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="chat-input-row">
+  <textarea
+    [(ngModel)]="userMessage"
+    rows="3"
+    placeholder="For example: “How do these paths differ day-to-day?” or “What if I want to work remotely?”"
+  ></textarea>
+
+  <button
+    class="primary"
+    type="button"
+    (click)="ask()"
+    [disabled]="sending || !userMessage.trim()"
+  >
+    {{ sending ? 'Asking…' : 'Ask the consultant' }}
+  </button>
+</div>
+
+<p class="chat-error" *ngIf="error">
+  {{ error }}
+</p>

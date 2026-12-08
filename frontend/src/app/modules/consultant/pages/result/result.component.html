@@ -1,5 +1,5 @@
 <div class="container">
-  <div class="card result-card" *ngIf="!loading; else loadingTemplate">
+  <div class="card result-card" *ngIf="resultData as result; else loadingTemplate">
 
     <header class="result-header">
       <div class="result-eyebrow">AI Career Consultant</div>
@@ -19,7 +19,7 @@
 
         <div
           class="career-card"
-          *ngFor="let career of resultData?.topCareers; let i = index"
+          *ngFor="let career of result.topCareers; let i = index"
         >
           <div class="career-header">
             <div>
@@ -47,14 +47,14 @@
         </div>
 
         <!-- ALTERNATIVES -->
-        <section class="section-block" *ngIf="resultData?.alternatives?.length">
+        <section class="section-block" *ngIf="result.alternatives?.length">
           <h2 class="section-title">Alternative options</h2>
           <p class="section-subtitle">
             Related directions you could explore if your primary choices change over time.
           </p>
 
           <div class="alternative-list">
-            <div *ngFor="let alt of resultData?.alternatives" class="alternative-card">
+            <div *ngFor="let alt of result.alternatives" class="alternative-card">
               <h4>{{ alt.title }}</h4>
               <p>{{ alt.reasoning }}</p>
             </div>
@@ -62,14 +62,14 @@
         </section>
 
         <!-- REJECTED -->
-        <section class="section-block" *ngIf="resultData?.rejectedOptions?.length">
+        <section class="section-block" *ngIf="result.rejectedOptions?.length">
           <h2 class="section-title">Why some paths were not recommended</h2>
           <p class="section-subtitle">
             Understanding what was deprioritized can help you make clearer decisions.
           </p>
 
           <ul class="rejected-list">
-            <li *ngFor="let reject of resultData?.rejectedOptions">
+            <li *ngFor="let reject of result.rejectedOptions">
               <strong>{{ reject.career }}</strong>
               <span class="separator">•</span>
               <span>{{ reject.reason }}</span>
@@ -97,55 +97,15 @@
 
       <!-- CHATBOT SECTION -->
       <section class="result-chat">
-        <div class="chat-wrapper">
-          <h2 class="section-title">Chat with your consultant</h2>
-          <p class="section-subtitle">
-            Ask follow-up questions, clarify trade-offs, or explore "what-if" scenarios.
-          </p>
+        <h2 class="section-title">Chat with your consultant</h2>
+        <p class="section-subtitle">
+          Ask follow-up questions, clarify trade-offs, or explore "what-if" scenarios.
+        </p>
 
-          <div class="chat-window">
-            <div
-              *ngFor="let msg of chatMessages"
-              class="chat-message"
-              [ngClass]="msg.role"
-            >
-              <div class="bubble">
-                <div class="meta">
-                  <span class="author" *ngIf="msg.role === 'assistant'">Consultant</span>
-                  <span class="author" *ngIf="msg.role === 'user'">You</span>
-                </div>
-                <p class="text">
-                  {{ msg.content }}
-                </p>
-              </div>
-            </div>
-
-            <div *ngIf="chatMessages.length === 0" class="chat-empty">
-              Ask any question you have about these recommendations.
-            </div>
-          </div>
-
-          <div class="chat-input-row">
-            <textarea
-              [(ngModel)]="userMessage"
-              rows="3"
-              placeholder="For example: “How do these paths differ day-to-day?” or “What if I want to work remotely?”"
-            ></textarea>
-
-            <button
-              class="primary"
-              type="button"
-              (click)="askQuestion()"
-              [disabled]="sending || !userMessage.trim()"
-            >
-              {{ sending ? 'Asking…' : 'Ask the consultant' }}
-            </button>
-          </div>
-
-          <p class="chat-error" *ngIf="chatError">
-            {{ chatError }}
-          </p>
-        </div>
+        <app-result-chat
+          [profile]="profileData"
+          [analysisResult]="result"
+        ></app-result-chat>
       </section>
     </div>
   </div>
