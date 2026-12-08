@@ -157,6 +157,19 @@ export class SkillsComponent implements OnInit {
     this.skillsForm = this.fb.group({
       skills: this.fb.array([])
     });
+
+    // Restore previous selections when navigating back. Skip any that aren't
+    // offered for the current field of study (it may have been changed).
+    for (const saved of this.state.getSkills()) {
+      if (this.availableSkills.includes(saved.name)) {
+        this.skillsArray.push(
+          this.fb.group({
+            name: [saved.name],
+            level: [saved.level, Validators.required]
+          })
+        );
+      }
+    }
   }
 
   /* ===============================

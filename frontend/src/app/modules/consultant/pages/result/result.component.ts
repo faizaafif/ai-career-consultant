@@ -3,7 +3,11 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
 
-import { ConsultantStateService, ConsultantData } from '../../services/consultant-state.service';
+import {
+  ConsultantStateService,
+  ConsultantData,
+  CareerResult
+} from '../../services/consultant-state.service';
 import { ConsultantApiService, ChatMessage, ChatRequest } from '../../services/consultant-api.service';
 
 @Component({
@@ -15,7 +19,7 @@ import { ConsultantApiService, ChatMessage, ChatRequest } from '../../services/c
 })
 export class ResultComponent implements OnInit {
 
-  resultData: any = null;
+  resultData: CareerResult | null = null;
   profileData: ConsultantData | null = null;
   loading = true;
 
@@ -33,10 +37,15 @@ export class ResultComponent implements OnInit {
   ngOnInit(): void {
     const result = this.state.getResult();
 
-    if (result) {
-      this.resultData = result;
-      this.loading = false;
+    if (!result) {
+      // Nothing to show (e.g. opened /result directly or state was cleared):
+      // send the user back to the start instead of spinning forever.
+      this.router.navigate(['/consultant']);
+      return;
     }
+
+    this.resultData = result;
+    this.loading = false;
 
     this.profileData = this.state.getConsultantData();
 
@@ -54,15 +63,16 @@ export class ResultComponent implements OnInit {
     this.chatError = null;
 
     const trimmed = this.userMessage.trim();
-    this.chatMessages.push({
+    const userEntry: ChatMessage = {
       role: 'user',
       content: trimmed
-    });
+    };
+    this.chatMessages.push(userEntry);
 
     const payload: ChatRequest = {
       profile: this.profileData,
       analysisResult: this.resultData,
-      messages: this.chatMessages
+      messages: [...this.chatMessages]
     };
 
     this.sending = true;
@@ -81,7 +91,14 @@ export class ResultComponent implements OnInit {
       },
       error: (error) => {
         console.error('Chat error:', error);
-        this.chatError = 'Something went wrong while contacting the consultant. Please try again.';
+        // Roll back the unanswered message so a retry doesn't send it twice.
+        // The text stays in the input box (userMessage isn't cleared).
+        const index = this.chatMessages.lastIndexOf(userEntry);
+        if (index !== -1) {
+          this.chatMessages.splice(index, 1);
+        }
+        this.chatError = error?.error?.message
+          || 'Something went wrong while contacting the consultant. Please try again.';
         this.sending = false;
       }
     });

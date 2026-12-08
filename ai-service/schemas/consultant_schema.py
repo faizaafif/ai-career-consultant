@@ -7,17 +7,31 @@ class Skill(BaseModel):
     level: str
 
 
-class ConsultantRequest(BaseModel):
+class Background(BaseModel):
     educationLevel: Optional[str] = None
-    stream: Optional[str] = None
-    status: Optional[str] = None
+    fieldOfStudy: Optional[str] = None
+    experience: Optional[str] = None
 
+
+class Personality(BaseModel):
+    workStyle: Optional[str] = None
+    riskTolerance: Optional[str] = None
+    problemApproach: Optional[str] = None
+
+
+class Constraints(BaseModel):
+    locationPreference: Optional[str] = None
+    higherStudies: Optional[str] = None
+    financialPressure: Optional[str] = None
+
+
+# Mirrors ConsultantData in the Angular consultant-state.service.ts
+class ConsultantRequest(BaseModel):
+    background: Optional[Background] = None
     skills: List[Skill] = []
-
-    # Now matches Angular
-    interests: Optional[List[str]] = []
-
-    constraints: Optional[dict] = None
+    interests: List[str] = []
+    personality: Optional[Personality] = None
+    constraints: Optional[Constraints] = None
 
 
 class ChatMessage(BaseModel):
@@ -39,7 +53,7 @@ class CareerRecommendation(BaseModel):
     title: str
     confidence: float
     reasoning: str
-    learningRoadmap: List[str]
+    learningRoadmap: List[str] = []
 
 
 class RejectedOption(BaseModel):
@@ -49,5 +63,5 @@ class RejectedOption(BaseModel):
 
 class ConsultantResponse(BaseModel):
     topCareers: List[CareerRecommendation]
-    alternatives: List[CareerRecommendation]
-    rejectedOptions: List[RejectedOption]
+    alternatives: List[CareerRecommendation] = []
+    rejectedOptions: List[RejectedOption] = []

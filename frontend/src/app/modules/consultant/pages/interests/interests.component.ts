@@ -133,9 +133,18 @@ export class InterestsComponent implements OnInit {
       this.interestOptions = this.interestMap['default'];
     }
 
+    // Restore previous selections when navigating back. Skip any that aren't
+    // offered for the current field of study (it may have been changed).
+    const saved = this.state.getInterests()
+      .filter(interest => this.interestOptions.includes(interest));
+
     this.interestsForm = this.fb.group({
-      interests: [[]]
+      interests: [saved]
     });
+  }
+
+  isInterestSelected(interest: string): boolean {
+    return (this.interestsForm.value.interests as string[]).includes(interest);
   }
 
   /**

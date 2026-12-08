@@ -15,6 +15,7 @@
         <label *ngFor="let interest of interestOptions">
           <input
             type="checkbox"
+            [checked]="isInterestSelected(interest)"
             (change)="toggleInterest(interest)"
           />
           {{ interest }}

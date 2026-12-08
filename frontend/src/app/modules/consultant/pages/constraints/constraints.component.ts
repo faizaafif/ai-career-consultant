@@ -32,6 +32,12 @@ export class ConstraintsComponent implements OnInit {
       higherStudies: ['', Validators.required],
       financialPressure: ['', Validators.required]
     });
+
+    // Restore previous answers when navigating back
+    const saved = this.state.getConstraints();
+    if (saved) {
+      this.constraintsForm.patchValue(saved);
+    }
   }
 
   /**

@@ -2,10 +2,12 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
+import { CareerResult, ConsultantData } from './consultant-state.service';
+
+/* Backend wraps the AI service response as { success, data } */
 export interface CareerAnalysisResponse {
-  result: {
-    analysis: string;
-  };
+  success: boolean;
+  data: CareerResult;
 }
 
 export interface ChatMessage {
@@ -32,7 +34,7 @@ export class ConsultantApiService {
 
   constructor(private http: HttpClient) {}
 
-  analyzeCareer(data: any): Observable<CareerAnalysisResponse> {
+  analyzeCareer(data: ConsultantData): Observable<CareerAnalysisResponse> {
     return this.http.post<CareerAnalysisResponse>(`${this.API_URL}/analyze`, data);
   }
 

@@ -37,6 +37,12 @@ export class PersonalityComponent implements OnInit {
       riskTolerance: ['', Validators.required],
       problemApproach: ['', Validators.required]
     });
+
+    // Restore previous answers when navigating back
+    const saved = this.state.getPersonality();
+    if (saved) {
+      this.personalityForm.patchValue(saved);
+    }
   }
 
   /**

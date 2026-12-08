@@ -1,6 +1,29 @@
 const axios = require('axios');
 
 /**
+ * Map an axios error from the AI service to { status, message } for the client.
+ * The AI service returns client-safe messages in `detail` for its own errors.
+ */
+const toClientError = (error, fallbackMessage) => {
+  if (error.response) {
+    const { status, data } = error.response;
+    const detail = typeof data?.detail === 'string' ? data.detail : null;
+    if (status === 422) {
+      return { status: 400, message: 'Invalid request data.' };
+    }
+    return {
+      status: status >= 500 ? status : 502,
+      message: detail || fallbackMessage
+    };
+  }
+  if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
+    return { status: 504, message: 'The AI service took too long to respond. Please try again.' };
+  }
+  // ECONNREFUSED etc.: AI service is down or unreachable.
+  return { status: 503, message: 'The AI service is unavailable. Please try again later.' };
+};
+
+/**
  * POST /api/consultant/analyze
  */
 const analyzeConsultantData = async (req, res) => {
@@ -16,7 +39,8 @@ const analyzeConsultantData = async (req, res) => {
       req.body,
       {
         headers: { 'Content-Type': 'application/json' },
-        timeout: 60000
+        // AI service may retry Gemini once on malformed output.
+        timeout: 120000
       }
     );
 
@@ -41,9 +65,10 @@ const analyzeConsultantData = async (req, res) => {
 
     console.error('==== REAL ERROR END ====');
 
-    return res.status(500).json({
+    const { status, message } = toClientError(error, 'Failed to analyze career data');
+    return res.status(status).json({
       success: false,
-      message: 'Failed to analyze career data'
+      message
     });
   }
 };
@@ -88,9 +113,10 @@ const chatWithConsultant = async (req, res) => {
 
     console.error('==== CHAT ERROR END ====');
 
-    return res.status(500).json({
+    const { status, message } = toClientError(error, 'Failed to process chat request');
+    return res.status(status).json({
       success: false,
-      message: 'Failed to process chat request'
+      message
     });
   }
 };

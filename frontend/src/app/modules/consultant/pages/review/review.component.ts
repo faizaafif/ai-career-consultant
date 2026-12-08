@@ -48,7 +48,7 @@ export class ReviewComponent {
        AI API CALL (UPDATED FORMAT)
     =============================== */
     this.api.analyzeCareer(data).subscribe({
-      next: (response: any) => {
+      next: (response) => {
 
         // 🔑 Store structured data from backend
         // response = { success: true, data: {...} }
@@ -61,7 +61,7 @@ export class ReviewComponent {
       },
       error: (error) => {
         console.error('AI Analysis Error:', error);
-        alert('Something went wrong while analyzing your career.');
+        alert(error?.error?.message || 'Something went wrong while analyzing your career.');
         this.loading = false;
       }
     });

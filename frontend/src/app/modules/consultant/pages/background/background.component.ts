@@ -45,6 +45,12 @@ export class BackgroundComponent implements OnInit {
       fieldOfStudy: ['', Validators.required],
       experience: ['', Validators.required]
     });
+
+    // Restore previous answers when navigating back
+    const saved = this.state.getBackground();
+    if (saved) {
+      this.backgroundForm.patchValue(saved);
+    }
   }
 
   /**

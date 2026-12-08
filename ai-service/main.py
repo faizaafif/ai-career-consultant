@@ -1,8 +1,9 @@
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import BackgroundTasks, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+import logging
 import os
-from datetime import datetime
+from datetime import datetime, timezone
 from pymongo import MongoClient
 
 from schemas.consultant_schema import (
@@ -11,18 +12,51 @@ from schemas.consultant_schema import (
     ChatRequest,
     ChatResponse,
 )
-from services.gemini_ai_service import analyze_profile, chat_with_consultant
+from services.gemini_ai_service import (
+    AIServiceError,
+    analyze_profile,
+    chat_with_consultant,
+)
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="AI Career Consultant - Gemini")
 
 MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+# pymongo's defaults (30s server selection, 20s connect) would stall each
+# save for ~30s when Mongo is down. Keep them short; saves are best-effort.
+MONGO_TIMEOUT_MS = int(os.getenv("MONGO_TIMEOUT_MS", "2000"))
+
 try:
-    mongo_client = MongoClient(MONGO_URI)
-    db = mongo_client["ai_career"]
-    responses_collection = db["gemini_responses"]
+    # MongoClient connects lazily, so this only fails on a malformed URI.
+    # An unreachable server surfaces later, as a timeout in save_record().
+    mongo_client = MongoClient(
+        MONGO_URI,
+        serverSelectionTimeoutMS=MONGO_TIMEOUT_MS,
+        connectTimeoutMS=MONGO_TIMEOUT_MS,
+        socketTimeoutMS=MONGO_TIMEOUT_MS,
+    )
+    responses_collection = mongo_client["ai_career"]["gemini_responses"]
 except Exception as e:
-    print(f"Failed to connect to MongoDB: {e}")
+    logger.error("Invalid MongoDB configuration, history will not be saved: %s", e)
     responses_collection = None
+
+
+def save_record(kind: str, request: dict, response) -> None:
+    """Persist a request/response pair. Runs after the HTTP response is sent."""
+    if responses_collection is None:
+        return
+    try:
+        responses_collection.insert_one({
+            "type": kind,
+            "request": request,
+            "response": response,
+            "timestamp": datetime.now(timezone.utc),
+        })
+    except Exception as e:
+        logger.warning("Could not save %s record to MongoDB: %s", kind, e)
+
 
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
@@ -31,59 +65,29 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
         content={"detail": exc.errors()}
     )
 
-def normalize_response(data):
-    for section in ["topCareers", "alternatives"]:
-        if section in data:
-            for item in data[section]:
-                if "learningRoadmap" not in item:
-                    item["learningRoadmap"] = []
-    return data
+@app.exception_handler(AIServiceError)
+async def ai_service_exception_handler(request: Request, exc: AIServiceError):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.message}
+    )
 
 @app.post("/analyze", response_model=ConsultantResponse)
-def analyze(request: ConsultantRequest):
+def analyze(request: ConsultantRequest, background_tasks: BackgroundTasks):
     result = analyze_profile(request)
-    normalized = normalize_response(result)
-    
-    # Store in MongoDB
-    if responses_collection is not None:
-        try:
-            doc = {
-                "type": "analyze",
-                "request": request.model_dump(),
-                "response": normalized,
-                "timestamp": datetime.utcnow()
-            }
-            responses_collection.insert_one(doc)
-        except Exception as e:
-            print(f"Error saving analyze response to MongoDB: {e}")
-            
-    return normalized
+    background_tasks.add_task(
+        save_record, "analyze", request.model_dump(), result.model_dump()
+    )
+    return result
 
 
 @app.post("/chat", response_model=ChatResponse)
-def chat(request: ChatRequest):
+def chat(request: ChatRequest, background_tasks: BackgroundTasks):
     """
     Lightweight chat endpoint to answer follow-up questions
     based on the student's profile, previous analysis, and
     the ongoing conversation history.
     """
-    try:
-        reply = chat_with_consultant(request)
-        
-        # Store in MongoDB
-        if responses_collection is not None:
-            try:
-                doc = {
-                    "type": "chat",
-                    "request": request.model_dump(),
-                    "response": reply,
-                    "timestamp": datetime.utcnow()
-                }
-                responses_collection.insert_one(doc)
-            except Exception as e:
-                print(f"Error saving chat response to MongoDB: {e}")
-                
-        return ChatResponse(reply=reply)
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=str(exc))
-
+    reply = chat_with_consultant(request)
+    background_tasks.add_task(save_record, "chat", request.model_dump(), reply)
+    return ChatResponse(reply=reply)
