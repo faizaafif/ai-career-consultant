@@ -30,7 +30,9 @@ export interface ChatResponse {
 })
 export class ConsultantApiService {
 
-  private API_URL = 'http://localhost:5000/api/consultant';
+  // Relative: `ng serve` proxies /api to the backend (see proxy.conf.js).
+  // In production, serve the app and the API from the same origin.
+  private API_URL = '/api/consultant';
 
   constructor(private http: HttpClient) {}
 

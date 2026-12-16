@@ -1,4 +1,5 @@
 const axios = require('axios');
+const { aiServiceUrl } = require('../config');
 
 /**
  * Map an axios error from the AI service to { status, message } for the client.
@@ -35,7 +36,7 @@ const analyzeConsultantData = async (req, res) => {
     console.log('SENDING DATA TO AI SERVICE...');
 
     const aiResponse = await axios.post(
-      'http://localhost:8000/analyze',
+      `${aiServiceUrl}/analyze`,
       req.body,
       {
         headers: { 'Content-Type': 'application/json' },
@@ -85,7 +86,7 @@ const chatWithConsultant = async (req, res) => {
     console.log('SENDING CHAT TO AI SERVICE...');
 
     const aiResponse = await axios.post(
-      'http://localhost:8000/chat',
+      `${aiServiceUrl}/chat`,
       req.body,
       {
         headers: { 'Content-Type': 'application/json' },

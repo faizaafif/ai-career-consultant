@@ -1,0 +1,12 @@
+{
+  "name": "ai-career-consultant",
+  "private": true,
+  "description": "Runs the AI service, backend and frontend together for local development.",
+  "scripts": {
+    "setup": "node scripts/setup.js",
+    "dev": "node scripts/dev.js",
+    "dev:ai": "node scripts/dev.js ai",
+    "dev:api": "node scripts/dev.js api",
+    "dev:web": "node scripts/dev.js web"
+  }
+}

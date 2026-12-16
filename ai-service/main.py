@@ -4,7 +4,12 @@ from fastapi.responses import JSONResponse
 import logging
 import os
 from datetime import datetime, timezone
+from dotenv import load_dotenv
 from pymongo import MongoClient
+
+# Settings come from the nearest .env, searching up from this folder
+# (the project-root .env, or ai-service/.env if you keep one there).
+load_dotenv()
 
 from schemas.consultant_schema import (
     ConsultantRequest,
@@ -23,24 +28,28 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="AI Career Consultant - Gemini")
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
+# MongoDB is optional: leave MONGO_URI empty to run without saving history.
+MONGO_URI = os.getenv("MONGO_URI", "").strip()
 # pymongo's defaults (30s server selection, 20s connect) would stall each
 # save for ~30s when Mongo is down. Keep them short; saves are best-effort.
 MONGO_TIMEOUT_MS = int(os.getenv("MONGO_TIMEOUT_MS", "2000"))
 
-try:
-    # MongoClient connects lazily, so this only fails on a malformed URI.
-    # An unreachable server surfaces later, as a timeout in save_record().
-    mongo_client = MongoClient(
-        MONGO_URI,
-        serverSelectionTimeoutMS=MONGO_TIMEOUT_MS,
-        connectTimeoutMS=MONGO_TIMEOUT_MS,
-        socketTimeoutMS=MONGO_TIMEOUT_MS,
-    )
-    responses_collection = mongo_client["ai_career"]["gemini_responses"]
-except Exception as e:
-    logger.error("Invalid MongoDB configuration, history will not be saved: %s", e)
-    responses_collection = None
+responses_collection = None
+if not MONGO_URI:
+    logger.info("MONGO_URI is not set: consultation history will not be saved.")
+else:
+    try:
+        # MongoClient connects lazily, so this only fails on a malformed URI.
+        # An unreachable server surfaces later, as a timeout in save_record().
+        mongo_client = MongoClient(
+            MONGO_URI,
+            serverSelectionTimeoutMS=MONGO_TIMEOUT_MS,
+            connectTimeoutMS=MONGO_TIMEOUT_MS,
+            socketTimeoutMS=MONGO_TIMEOUT_MS,
+        )
+        responses_collection = mongo_client["ai_career"]["gemini_responses"]
+    except Exception as e:
+        logger.error("Invalid MONGO_URI, history will not be saved: %s", e)
 
 
 def save_record(kind: str, request: dict, response) -> None:

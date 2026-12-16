@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 
 import { ResultChatComponent } from './result-chat.component';
 
-const CHAT_URL = 'http://localhost:5000/api/consultant/chat';
+const CHAT_URL = '/api/consultant/chat';
 
 describe('ResultChatComponent', () => {
   let component: ResultChatComponent;
