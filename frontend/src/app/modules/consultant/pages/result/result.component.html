@@ -80,14 +80,31 @@
         <!-- NEXT STEPS -->
         <section class="section-block">
           <h2 class="section-title">Suggested next steps</h2>
-          <p class="section-subtitle">
-            Use these as a practical starting point over the next 3–6 months.
-          </p>
-          <ul class="next-steps-list">
-            <li>Start building the recommended skills with 1–2 focused learning resources.</li>
-            <li>Look for internships, projects, or entry-level opportunities in your top matches.</li>
-            <li>Re-evaluate your direction after gaining hands-on experience and feedback.</li>
-          </ul>
+
+          <ng-container *ngIf="result.nextSteps?.length; else genericSteps">
+            <p class="section-subtitle">
+              A plan to get started<ng-container *ngIf="result.topCareers[0] as top"> toward {{ top.title }}</ng-container>, in order.
+            </p>
+            <ol class="next-steps">
+              <li *ngFor="let step of result.nextSteps">
+                <!-- Explicit space: Angular strips whitespace between tags, and
+                     screen readers would otherwise run the two together. -->
+                <span class="timeframe">{{ step.timeframe }}</span>{{ ' ' }}<span>{{ step.action }}</span>
+              </li>
+            </ol>
+          </ng-container>
+
+          <!-- Fallback for results without AI-generated steps -->
+          <ng-template #genericSteps>
+            <p class="section-subtitle">
+              Use these as a practical starting point over the next 3–6 months.
+            </p>
+            <ul class="next-steps-list">
+              <li>Start building the recommended skills with 1–2 focused learning resources.</li>
+              <li>Look for internships, projects, or entry-level opportunities in your top matches.</li>
+              <li>Re-evaluate your direction after gaining hands-on experience and feedback.</li>
+            </ul>
+          </ng-template>
 
           <button class="secondary restart-button" type="button" (click)="restart()">
             Start a new consultation

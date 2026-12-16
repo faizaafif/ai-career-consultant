@@ -61,7 +61,15 @@ class RejectedOption(BaseModel):
     reason: str
 
 
+class NextStep(BaseModel):
+    timeframe: str  # e.g. "This week", "This month", "Within 3 months"
+    action: str
+
+
 class ConsultantResponse(BaseModel):
     topCareers: List[CareerRecommendation]
     alternatives: List[CareerRecommendation] = []
     rejectedOptions: List[RejectedOption] = []
+    # Optional so a reply without it still validates; the frontend then
+    # falls back to generic steps.
+    nextSteps: List[NextStep] = []

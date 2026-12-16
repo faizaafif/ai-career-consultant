@@ -203,6 +203,33 @@
   list-style: disc;
 }
 
+.next-steps {
+  margin: var(--spacing-sm) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.next-steps li {
+  display: flex;
+  gap: var(--spacing-md);
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.timeframe {
+  flex: 0 0 8rem;
+  font-size: 0.85rem;
+  font-weight: var(--font-weight-semibold);
+  color: var(--primary-600);
+}
+
+@media (max-width: 480px) {
+  .next-steps li {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
 .restart-button {
   margin-top: var(--spacing-md);
 }

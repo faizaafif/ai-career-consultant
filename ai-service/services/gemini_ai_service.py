@@ -6,10 +6,12 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 from pydantic import ValidationError
+from typing import List
 from schemas.consultant_schema import (
     ConsultantRequest,
     ConsultantResponse,
     ChatRequest,
+    NextStep,
 )
 
 load_dotenv()
@@ -88,8 +90,26 @@ Return ONLY valid JSON in this exact structure:
       "career": "",
       "reason": ""
     }
+  ],
+  "nextSteps": [
+    {
+      "timeframe": "",
+      "action": ""
+    }
   ]
 }
+
+For "nextSteps", give 3 to 5 concrete actions toward the FIRST career in
+"topCareers", in the order the student should do them:
+- "timeframe" is short and specific: "This week", "This month",
+  "Within 3 months" or "Within 6 months".
+- "action" is one specific, doable task in one or two sentences. Name the
+  skill, resource type, project or application it involves. Avoid generic
+  advice such as "keep learning" or "build your network".
+- Start from the student's current skills and close the biggest gaps first.
+- Respect their constraints: with high financial pressure, put paid
+  opportunities (internships, entry-level or freelance work) early; match
+  their location preference; include higher studies only if they are open to it.
 """
 
 
@@ -142,6 +162,14 @@ Analyze and return structured JSON only.
 """
 
 
+class _GeminiConsultantResponse(ConsultantResponse):
+    """The schema Gemini must follow. Gemini treats fields with defaults as
+    optional and may skip them, so nextSteps is required here; replies are
+    still validated against the lenient ConsultantResponse."""
+
+    nextSteps: List[NextStep]
+
+
 def _finish_reason(response):
     candidates = getattr(response, "candidates", None) or []
     return candidates[0].finish_reason if candidates else None
@@ -154,7 +182,7 @@ def analyze_profile(profile: ConsultantRequest) -> ConsultantResponse:
         "max_output_tokens": ANALYZE_MAX_TOKENS,
         "response_mime_type": "application/json",
         # Gemini constrains its output to this schema.
-        "response_schema": ConsultantResponse,
+        "response_schema": _GeminiConsultantResponse,
     }
 
     for attempt in range(1, ANALYZE_ATTEMPTS + 1):

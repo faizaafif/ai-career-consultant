@@ -49,10 +49,18 @@ export interface RejectedOption {
   reason: string;
 }
 
+export interface NextStep {
+  timeframe: string;
+  action: string;
+}
+
 export interface CareerResult {
   topCareers: CareerRecommendation[];
   alternatives: CareerRecommendation[];
   rejectedOptions: RejectedOption[];
+  // Optional: absent in results saved before it was added, or if the AI
+  // left it out. The result page then shows generic steps.
+  nextSteps?: NextStep[];
 }
 
 interface PersistedState {
